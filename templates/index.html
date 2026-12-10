@@ -70,9 +70,17 @@
   .msg.bot .who { background: var(--brand-soft); color: var(--brand); }
   .bubble {
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 11px 14px; white-space: pre-wrap; word-break: break-word; min-width: 0;
+    padding: 11px 14px; word-break: break-word; min-width: 0; white-space: normal;
   }
-  .msg.user .bubble { background: #f0f4fb; border-color: #dce6f8; }
+  .msg.user .bubble { background: #f0f4fb; border-color: #dce6f8; white-space: pre-wrap; }
+  .bubble p { margin: 0 0 6px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .md-h { font-weight: 650; color: #111827; margin: 10px 0 5px; font-size: 13.5px; }
+  .md-table { border-collapse: collapse; margin: 6px 0; font-size: 12.5px; }
+  .md-table th, .md-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .md-table th { background: #f6f8fb; font-weight: 600; }
+  .bubble ul, .bubble ol { margin: 4px 0 6px; padding-left: 20px; }
+  .bubble code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
   .tools { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
   .tool-line { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 3px 0; cursor: pointer; }
   .tool-line:hover { color: var(--brand); }
@@ -177,11 +185,68 @@ function statusClass(s) {
   return "err";
 }
 
+// 轻量 Markdown 渲染：标题、表格、列表、加粗、行内代码
+function mdToHtml(src) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+  const isTable = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const isHead = (l) => /^\s*#{1,6}\s+/.test(l);
+  const isBullet = (l) => /^\s*[-*]\s+/.test(l);
+  const isOrdered = (l) => /^\s*\d+[.)]\s+/.test(l);
+  const cells = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+
+  const lines = String(src).split("\n");
+  let out = "", i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim() || /^\s*-{3,}\s*$/.test(l)) { i++; continue; }
+
+    if (isTable(l)) {
+      const rows = [];
+      while (i < lines.length && isTable(lines[i])) { rows.push(lines[i]); i++; }
+      let head = null, body = rows;
+      if (rows.length >= 2 && /^[\s|:\-]+$/.test(rows[1])) {
+        head = cells(rows[0]);
+        body = rows.slice(2);
+      }
+      out += '<table class="md-table">';
+      if (head) out += "<thead><tr>" + head.map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead>";
+      out += "<tbody>" + body.map((r) => "<tr>" + cells(r).map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+      continue;
+    }
+    const m = l.match(/^\s*#{1,6}\s+(.*)$/);
+    if (m) { out += `<p class="md-h">${inline(m[1])}</p>`; i++; continue; }
+    if (isBullet(l)) {
+      const items = [];
+      while (i < lines.length && isBullet(lines[i])) { items.push(lines[i].replace(/^\s*[-*]\s+/, "")); i++; }
+      out += "<ul>" + items.map((x) => `<li>${inline(x)}</li>`).join("") + "</ul>";
+      continue;
+    }
+    if (isOrdered(l)) {
+      const items = [];
+      while (i < lines.length && isOrdered(lines[i])) { items.push(lines[i].replace(/^\s*\d+[.)]\s+/, "")); i++; }
+      out += "<ol>" + items.map((x) => `<li>${inline(x)}</li>`).join("") + "</ol>";
+      continue;
+    }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !isTable(lines[i]) && !isHead(lines[i])
+           && !isBullet(lines[i]) && !isOrdered(lines[i])) { buf.push(lines[i]); i++; }
+    out += "<p>" + buf.map(inline).join("<br>") + "</p>";
+  }
+  return out;
+}
+
 function addMessage(role, text, tools) {
   const wrap = el("div", "msg " + (role === "user" ? "user" : "bot"));
   wrap.appendChild(el("div", "who", role === "user" ? "我" : "AI"));
   const bubble = el("div", "bubble");
-  bubble.appendChild(el("div", "", text || "（无文本回复）"));
+  if (role === "user") {
+    bubble.textContent = text || "";
+  } else {
+    bubble.innerHTML = mdToHtml(text || "（无文本回复）");
+  }
   if (tools && tools.length) {
     const box = el("div", "tools");
     tools.forEach((t) => {
