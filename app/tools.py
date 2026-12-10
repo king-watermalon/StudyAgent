@@ -155,7 +155,9 @@ class ToolRegistry:
         self.db_path = Path(db_path) if db_path else settings.db_path
         self.tracer = tracer or Tracer()
         self.faults = dict(faults if faults is not None else settings.faults)
-        self.conn = db.connect(self.db_path)
+        # 会话级连接会被跨请求复用，而 Flask 每个请求都在新线程里执行，
+        # 因此必须关闭 sqlite3 的同线程检查；并发由调用方（web._lock）串行化。
+        self.conn = db.connect(self.db_path, check_same_thread=False)
         self.pending: list[dict] = []
         self.grants: int = 0  # 用户已确认、允许执行的写入次数
         self._pending_seq = 0

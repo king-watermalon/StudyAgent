@@ -46,11 +46,17 @@ TASK_FIELDS = (
 )
 
 
-def connect(db_path: Path | str, create: bool = False) -> sqlite3.Connection:
+def connect(db_path: Path | str, create: bool = False, check_same_thread: bool = True) -> sqlite3.Connection:
+    """建立连接。
+
+    check_same_thread：Web 端一个会话的 ToolRegistry 会长期持有一个连接，
+    而 Flask 的每个请求都在新线程里执行，因此必须传 False 才能跨请求复用。
+    跨线程复用要求调用方自行串行化（app/web.py 用全局 _lock 包住 agent.chat）。
+    """
     db_path = Path(db_path)
     if create:
         db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn

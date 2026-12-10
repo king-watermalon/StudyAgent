@@ -29,6 +29,7 @@ def get_agent() -> Agent:
 
 
 def _snapshot() -> dict:
+    """界面所需的完整状态快照。两个接口共用同一结构，避免前端拿到残缺的 state。"""
     conn = db.connect(settings.db_path)
     try:
         assignments = db.fetch_assignments(conn)
@@ -38,8 +39,13 @@ def _snapshot() -> dict:
     return {
         "today": today().isoformat(),
         "model": settings.model,
+        "has_api_key": bool(settings.api_key),
         "assignments": assignments,
         "tasks": tasks,
+        "tools": [
+            {"name": t["function"]["name"], "description": t["function"]["description"]}
+            for t in TOOL_SCHEMAS
+        ],
     }
 
 
@@ -53,11 +59,6 @@ def api_state():
     data = _snapshot()
     agent = _state["agent"]
     data["faults"] = _state["faults"]
-    data["has_api_key"] = bool(settings.api_key)
-    data["tools"] = [
-        {"name": t["function"]["name"], "description": t["function"]["description"]}
-        for t in TOOL_SCHEMAS
-    ]
     if agent:
         data["message_count"] = len(agent.messages)
         data["pending"] = agent.registry.pending

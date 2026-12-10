@@ -144,3 +144,26 @@ def test_unknown_tool():
     res = reg.call("delete_all_tasks", {})
     assert res["status"] == "unknown_tool"
     reg.close()
+
+
+def test_registry_connection_usable_across_threads(registry):
+    """回归：Web 端每个请求都在新线程里执行，会话级连接必须能跨线程复用。
+
+    曾因 sqlite3 默认 check_same_thread=True，第二个请求起所有工具调用都返回
+    internal_error（"SQLite objects created in a thread can only be used in that
+    same thread"），表现为界面上一句 internal_error。
+    """
+    import threading
+
+    out: dict = {}
+
+    def worker():
+        out["res"] = registry.call("get_tasks", {})
+
+    t = threading.Thread(target=worker)
+    t.start()
+    t.join()
+
+    assert out["res"]["ok"] is True
+    assert out["res"]["status"] == "ok"
+    assert out["res"]["count"] == 3
