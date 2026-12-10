@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# 密钥与敏感配置
+.env
+*.key
+
+# 运行产物
+logs/
+data/study.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 文档生成流水线中间产物
+output/

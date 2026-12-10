@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyAgent · 智能学习助理</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --ink: #1b1f24;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --brand: #2f6feb;
+    --brand-soft: #eaf1fe;
+    --ok: #0f9d58;
+    --warn: #c2410c;
+    --danger: #b42318;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .tag {
+    font-size: 12px; color: var(--muted); background: #f3f4f6;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  main { flex: 1; display: flex; min-height: 0; }
+  aside {
+    width: 330px; flex: 0 0 330px; background: var(--panel); border-right: 1px solid var(--line);
+    overflow-y: auto; padding: 16px;
+  }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 18px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; }
+  .kv span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip-list { display: flex; flex-direction: column; gap: 6px; }
+  .chip {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; background: #fcfcfd;
+  }
+  .chip code { font-family: ui-monospace, Consolas, monospace; color: var(--brand); font-size: 12px; }
+  .row-item { padding: 8px 10px; border-left: 2px solid var(--line); font-size: 12.5px; margin-bottom: 6px; }
+  .row-item b { font-weight: 600; }
+  .row-item .meta { color: var(--muted); font-size: 11.5px; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 5px; }
+  .b-hi { background: #fef0f0; color: var(--danger); }
+  .b-mid { background: #fff7e6; color: #a16207; }
+  .b-done { background: #eef7f0; color: var(--ok); }
+  .b-wait { background: #eef2ff; color: #3730a3; }
+  .switch { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 12.5px; }
+  .switch input { accent-color: var(--brand); width: 15px; height: 15px; }
+  section.chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #thread { flex: 1; overflow-y: auto; padding: 22px 26px 8px; }
+  .msg { max-width: 760px; margin: 0 auto 18px; display: flex; gap: 10px; }
+  .msg .who {
+    flex: 0 0 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .msg.user .who { background: #e8eef9; color: #24408e; }
+  .msg.bot .who { background: var(--brand-soft); color: var(--brand); }
+  .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 11px 14px; white-space: pre-wrap; word-break: break-word; min-width: 0;
+  }
+  .msg.user .bubble { background: #f0f4fb; border-color: #dce6f8; }
+  .tools { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .tool-line { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 3px 0; cursor: pointer; }
+  .tool-line:hover { color: var(--brand); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .dot.err { background: var(--danger); }
+  .dot.warn { background: #d97706; }
+  .tool-line code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+  .tool-json {
+    display: none; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+    background: #f8f9fb; border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px 10px; margin: 4px 0 8px; overflow-x: auto; white-space: pre-wrap; color: #374151;
+  }
+  .confirm-bar {
+    max-width: 760px; margin: 0 auto 18px; display: none; gap: 10px; align-items: center;
+    background: #fff8ec; border: 1px solid #f4d9a8; border-radius: 10px; padding: 10px 14px; font-size: 13px;
+  }
+  .confirm-bar.show { display: flex; }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--ink);
+  }
+  .btn:hover { border-color: #c9ced6; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { background: #255dd0; }
+  .btn.ghost { color: var(--muted); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  form.composer {
+    display: flex; gap: 10px; padding: 14px 26px 20px; background: var(--panel); border-top: 1px solid var(--line);
+  }
+  form.composer textarea {
+    flex: 1; resize: none; height: 46px; padding: 11px 13px; font: inherit;
+    border: 1px solid var(--line); border-radius: 10px; outline: none; background: #fcfcfd;
+  }
+  form.composer textarea:focus { border-color: var(--brand); background: #fff; }
+  .hint { font-size: 11.5px; color: var(--muted); padding: 0 26px 10px; background: var(--panel); }
+  .thk { color: var(--muted); }
+  .err-text { color: var(--danger); }
+  @media (max-width: 900px) { aside { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>StudyAgent</h1>
+  <span class="tag">单 Agent · 真实工具调用 · SQLite</span>
+  <span class="tag" id="tagModel">model</span>
+  <span class="tag" id="tagToday">today</span>
+  <span class="tag" id="tagKey">key</span>
+</header>
+<main>
+  <aside>
+    <h2>工具（3 项必做）</h2>
+    <div class="chip-list" id="toolList"></div>
+
+    <h2>故障注入（测试用例 17 / 18）</h2>
+    <label class="switch"><span>get_assignments 超时</span><input type="checkbox" id="faultAssign"></label>
+    <label class="switch"><span>create_task 写入失败</span><input type="checkbox" id="faultCreate"></label>
+
+    <h2>数据库 · 作业</h2>
+    <div id="assignList" class="chip-list"></div>
+
+    <h2>数据库 · 待办</h2>
+    <div id="taskList" class="chip-list"></div>
+
+    <h2>操作</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnReset">重置会话</button>
+      <button class="btn" id="btnDbReset">重置数据库</button>
+    </div>
+  </aside>
+
+  <section class="chat">
+    <div id="thread"></div>
+    <div class="confirm-bar" id="confirmBar">
+      <span id="confirmText">有待确认的创建请求</span>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="btnConfirm">确认创建</button>
+      <button class="btn ghost" id="btnReject">取消</button>
+    </div>
+    <form class="composer" id="composer">
+      <textarea id="input" placeholder="例如：我下周有三门课的作业，帮我看看截止日期，结合我每天 2 小时制定计划，确认后加入待办"></textarea>
+      <button class="btn primary" type="submit" id="btnSend">发送</button>
+    </form>
+    <div class="hint">写入类操作必须经你点击“确认创建”或回复“确认”后才会落库；工具调用轨迹见每条回复下方的可展开条目。</div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const thread = $("#thread");
+let pending = [];
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function statusClass(s) {
+  if (s === "created" || s === "ok") return "";
+  if (s === "confirmation_required" || s === "duplicate") return "warn";
+  return "err";
+}
+
+function addMessage(role, text, tools) {
+  const wrap = el("div", "msg " + (role === "user" ? "user" : "bot"));
+  wrap.appendChild(el("div", "who", role === "user" ? "我" : "AI"));
+  const bubble = el("div", "bubble");
+  bubble.appendChild(el("div", "", text || "（无文本回复）"));
+  if (tools && tools.length) {
+    const box = el("div", "tools");
+    tools.forEach((t) => {
+      const line = el("div", "tool-line");
+      line.appendChild(el("span", "dot " + statusClass(t.status)));
+      line.appendChild(el("span", "", "调用 "));
+      const code = el("code", "", t.tool + "()");
+      line.appendChild(code);
+      line.appendChild(el("span", "thk", " · " + t.status));
+      const pre = el("pre", "tool-json", JSON.stringify({ arguments: t.arguments, result: t.result }, null, 2));
+      line.onclick = () => { pre.style.display = pre.style.display === "block" ? "none" : "block"; };
+      box.appendChild(line); box.appendChild(pre);
+    });
+    bubble.appendChild(box);
+  }
+  wrap.appendChild(bubble);
+  thread.appendChild(wrap);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function renderConfirm(list) {
+  pending = list || [];
+  const bar = $("#confirmBar");
+  if (!pending.length) { bar.classList.remove("show"); return; }
+  const detail = pending.map(p => `${p.args.title}（${p.args.course} · ${p.args.due_at} · ${p.args.priority}）`).join("；");
+  $("#confirmText").textContent = "待确认创建：" + detail;
+  bar.classList.add("show");
+}
+
+function renderState(state) {
+  if (!state) return;
+  $("#tagModel").textContent = state.model;
+  $("#tagToday").textContent = "基准日 " + state.today;
+  $("#tagKey").textContent = state.has_api_key ? "API 已配置" : "缺少 API key";
+  $("#tagKey").style.color = state.has_api_key ? "" : "#b42318";
+
+  const tl = $("#toolList"); tl.innerHTML = "";
+  (state.tools || []).forEach(t => {
+    const c = el("div", "chip");
+    c.appendChild(el("code", "", t.name));
+    tl.appendChild(c);
+  });
+
+  const al = $("#assignList"); al.innerHTML = "";
+  (state.assignments || []).forEach(a => {
+    const d = el("div", "row-item");
+    const b = el("span", "badge " + (a.status === "已提交" ? "b-done" : "b-wait"), a.status);
+    d.innerHTML = `<b>${a.course}</b> · ${a.title}<div class="meta">截止 ${a.due_at}</div>`;
+    d.appendChild(b);
+    al.appendChild(d);
+  });
+
+  const kl = $("#taskList"); kl.innerHTML = "";
+  (state.tasks || []).forEach(t => {
+    const d = el("div", "row-item");
+    const cls = t.status === "已完成" ? "b-done" : (t.priority === "高" ? "b-hi" : "b-mid");
+    d.innerHTML = `<b>#${t.task_id}</b> ${t.title}<div class="meta">${t.course} · ${t.due_at} · ${t.priority}</div>`;
+    d.appendChild(el("span", "badge " + cls, t.status));
+    kl.appendChild(d);
+  });
+}
+
+async function send(msg) {
+  if (!msg.trim()) return;
+  addMessage("user", msg);
+  $("#input").value = "";
+  $("#btnSend").disabled = true;
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg }),
+    });
+    const data = await resp.json();
+    if (data.error) {
+      const w = el("div", "msg bot");
+      w.appendChild(el("div", "who", "AI"));
+      const b = el("div", "bubble err-text", "请求失败：" + data.error);
+      w.appendChild(b); thread.appendChild(w); thread.scrollTop = thread.scrollHeight;
+    } else {
+      addMessage("bot", data.reply, data.tool_calls);
+      renderState(data.state);
+      renderConfirm(data.pending);
+    }
+  } finally {
+    $("#btnSend").disabled = false;
+    $("#input").focus();
+  }
+}
+
+$("#composer").addEventListener("submit", (e) => { e.preventDefault(); send($("#input").value); });
+$("#input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("#input").value); }
+});
+$("#btnConfirm").onclick = () => send("确认创建");
+$("#btnReject").onclick = () => send("取消创建");
+
+async function pushFaults() {
+  const body = {};
+  if ($("#faultAssign").checked) body.get_assignments = "timeout";
+  if ($("#faultCreate").checked) body.create_task = "error";
+  await fetch("/api/faults", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+$("#faultAssign").onchange = pushFaults;
+$("#faultCreate").onchange = pushFaults;
+$("#btnReset").onclick = async () => {
+  await fetch("/api/reset", { method: "POST" });
+  thread.innerHTML = ""; renderConfirm([]); refresh();
+};
+$("#btnDbReset").onclick = async () => {
+  if (!confirm("将清空并重建数据库（恢复到附录 C.1 初始数据），继续？")) return;
+  await fetch("/api/db/reset", { method: "POST" });
+  thread.innerHTML = ""; renderConfirm([]); refresh();
+};
+
+async function refresh() {
+  const data = await (await fetch("/api/state")).json();
+  renderState(data);
+  renderConfirm(data.pending || []);
+}
+
+refresh();
+</script>
+</body>
+</html>
