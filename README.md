@@ -63,6 +63,22 @@ StudyAgent/
 └── AI_DEV_LOG.md
 ```
 
+### 界面说明
+
+`templates/index.html` 为单文件界面，不依赖前端构建工具与 CDN（离线可用），
+样式与逻辑全部内联，Flask 直接渲染。
+
+- **三栏信息**：顶栏（模型 / 基准日 / API 状态）、左侧控制台（工具、故障注入、
+  作业库、待办）、右侧对话区。写入类操作由底部"待确认"提示条承接。
+- **空态引导**：首屏给出 4 个可点击的示例问题，覆盖查询、计划、创建三类任务。
+- **工具轨迹**：每条回复下方按"工具名 + 状态徽标"列出调用，点击展开完整
+  入参与返回 JSON，答辩时可直接演示轨迹。
+- **状态语义**：`created/ok` 绿、`confirmation_required/duplicate` 橙、
+  `timeout/write_failed/invalid_argument` 红，与工具层返回的 `status` 一一对应。
+- **深色模式**：右上角切换，偏好写入 `localStorage`，并在首帧前应用以避免闪白。
+- **响应式**：≤900px 时侧栏收为抽屉（汉堡菜单 + 遮罩），表格在气泡内横向滚动，
+  不会撑破页面。
+
 ## 三、三个工具的接口说明
 
 工具以 OpenAI function calling 的 JSON Schema 注册，代码见 `app/tools.py::TOOL_SCHEMAS`。
