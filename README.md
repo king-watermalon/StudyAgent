@@ -57,6 +57,7 @@ StudyAgent/
 │   └── eval_runner.py      # 评估执行器 → docs/eval_report.md
 ├── docs/
 │   ├── eval_report.md      # 20 例评估报告（含工具轨迹）
+│   ├── 演示脚本.md          # 录屏分镜、提示语与口播要点
 │   └── 实验三报告.docx      # 实验报告
 ├── requirements.txt
 ├── README.md
